@@ -1,0 +1,9 @@
+Package: com.antigravity.milockios
+Name: MiLockiOS (Xiaomi Lockscreen Engine)
+Version: 1.1.0
+Architecture: iphoneos-arm
+Description: Load va su dung truc tiep file theme man hinh khoa Xiaomi (.mtz / MAML) tren moi phien ban iOS 11-18+ (Rootful, Rootless, RootHide).
+Maintainer: Hasu-01e
+Author: Hasu-01e & Antigravity
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader (>= 2.2.3)
