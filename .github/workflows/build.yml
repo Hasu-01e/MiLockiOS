@@ -1,0 +1,169 @@
+name: Build All Jailbreak Schemes & Publish APT Repo
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-debs:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout Source Code (Supports SHA-256 & SHA-1 Repos)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf ./* ./.[!.]* ./..?* 2>/dev/null || true
+          TARGET_REF="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          git clone --depth=1 --branch "${TARGET_REF}" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+
+      - name: Setup RootHide Theos, iOS Toolchain & Patched SDK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sudo apt-get update || true
+          sudo apt-get install -y build-essential fakeroot rsync curl perl zip git xz-utils dpkg dpkg-dev bzip2 python3
+          sudo apt-get install -y libxml2 || sudo apt-get install -y libxml2-16 libxml2-dev || true
+          if [ ! -e /usr/lib/x86_64-linux-gnu/libxml2.so.2 ] && [ -e /usr/lib/x86_64-linux-gnu/libxml2.so.16 ]; then
+            sudo ln -sf /usr/lib/x86_64-linux-gnu/libxml2.so.16 /usr/lib/x86_64-linux-gnu/libxml2.so.2
+          fi
+          sudo apt-get install -y libtinfo6 || sudo apt-get install -y libncurses6 || true
+          sudo update-alternatives --set fakeroot /usr/bin/fakeroot-sysv || true
+
+          export THEOS="$RUNNER_TEMP/theos"
+          git clone --recursive --depth=1 https://github.com/roothide/theos.git "$THEOS"
+
+          mkdir -p "$THEOS/toolchain"
+          curl -fsSL https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz | tar -xJf - -C "$THEOS/toolchain/"
+
+          "$THEOS/bin/install-sdk" latest
+
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          ls -la "$THEOS/sdks"
+
+      - name: Run Automated Unit & Integrity Tests
+        run: |
+          find . -type f \( -name "*.sh" -o -name "Makefile" -o -name "control" -o -name "*.plist" -o -name "*.x" -o -name "*.m" -o -name "*.h" -o -name "*.c" -o -name "*.py" \) -exec sed -i 's/\r$//' {} +
+          gcc -Wall -Wextra -Werror -std=c11 Source/MAMLExprEval.c tests/test_maml_expr.c -lm -o "$RUNNER_TEMP/test_maml_expr"
+          "$RUNNER_TEMP/test_maml_expr"
+          python3 tests/verify_project.py
+
+      - name: Build 3 Packages (Rootful + Rootless + RootHide)
+        run: |
+          chmod +x ./build_all.sh
+          ./build_all.sh
+
+      - name: Generate Sileo / Zebra APT Repository (Rootful + Rootless + RootHide)
+        run: |
+          mkdir -p repo/debs
+          cp dist/*.deb repo/debs/
+          cp examples/*.mtz repo/ 2>/dev/null || true
+
+          REPO_OWNER="$(echo "${GITHUB_REPOSITORY}" | cut -d/ -f1 | tr '[:upper:]' '[:lower:]')"
+          REPO_NAME="$(echo "${GITHUB_REPOSITORY}" | cut -d/ -f2)"
+          REPO_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}/"
+
+          cd repo
+          dpkg-scanpackages -m ./debs > Packages
+          sed -i 's|Filename: ./|Filename: |g' Packages
+          gzip -c9 Packages > Packages.gz
+          bzip2 -c9 Packages > Packages.bz2
+
+          cat <<EOF > Release
+          Origin: MiLockiOS Repo
+          Label: MiLockiOS
+          Suite: stable
+          Version: 1.1
+          Codename: ios
+          Architectures: iphoneos-arm iphoneos-arm64 iphoneos-arm64e
+          Components: main
+          Description: Xiaomi Lockscreen Theme Engine (.mtz / MAML) for iOS 11-18+ (Rootful, Rootless & RootHide)
+          MD5Sum:
+           $(md5sum Packages | awk '{print $1}') $(stat -c%s Packages) Packages
+           $(md5sum Packages.gz | awk '{print $1}') $(stat -c%s Packages.gz) Packages.gz
+           $(md5sum Packages.bz2 | awk '{print $1}') $(stat -c%s Packages.bz2) Packages.bz2
+          SHA256:
+           $(sha256sum Packages | awk '{print $1}') $(stat -c%s Packages) Packages
+           $(sha256sum Packages.gz | awk '{print $1}') $(stat -c%s Packages.gz) Packages.gz
+           $(sha256sum Packages.bz2 | awk '{print $1}') $(stat -c%s Packages.bz2) Packages.bz2
+          EOF
+
+          cat <<EOF > index.html
+          <!DOCTYPE html>
+          <html lang="vi">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>MiLockiOS APT Repository</title>
+            <style>
+              body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+              .card { background: #1e293b; border-radius: 20px; padding: 28px; max-width: 420px; width: 100%; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+              h1 { margin: 0 0 8px; font-size: 24px; }
+              p { color: #94a3b8; font-size: 14px; line-height: 1.5; }
+              .url { background: #0f172a; padding: 10px 12px; border-radius: 10px; font-family: monospace; font-size: 13px; word-break: break-all; margin: 16px 0; color: #38bdf8; }
+              a.btn { display: block; text-decoration: none; color: #fff; font-weight: 600; padding: 14px; border-radius: 12px; margin: 10px 0; }
+              .sileo { background: #2ec4b6; }
+              .zebra { background: #334155; }
+              .mtz { background: #3b82f6; }
+            </style>
+          </head>
+          <body>
+            <div class="card">
+              <h1>MiLockiOS Repo (v1.1.0)</h1>
+              <p>Chạy theme màn hình khóa Xiaomi (.mtz / MAML) trên mọi iOS 11–18+.<br>Hỗ trợ tự động Rootful, Rootless &amp; RootHide.</p>
+              <div class="url">${REPO_URL}</div>
+              <a class="btn sileo" href="sileo://source/${REPO_URL}">+ Thêm vào Sileo</a>
+              <a class="btn zebra" href="zbra://sources/add/${REPO_URL}">+ Thêm vào Zebra</a>
+              <a class="btn mtz" href="HyperOS_Minimal.mtz">Tải Theme Mẫu (HyperOS_Minimal.mtz)</a>
+            </div>
+          </body>
+          </html>
+          EOF
+          ls -la
+
+      - name: Upload All 3 .deb Packages as Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiLockiOS-Debs-Rootful-Rootless-RootHide
+          path: |
+            dist/*.deb
+            examples/*.mtz
+          if-no-files-found: error
+
+      - name: Upload APT Repo for GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: repo
+
+      - name: Publish GitHub Release (when pushing tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/*.deb examples/*.mtz --generate-notes
+
+  deploy-apt-repo:
+    needs: build-debs
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy APT Repo to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
