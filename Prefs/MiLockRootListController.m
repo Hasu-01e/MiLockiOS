@@ -194,7 +194,7 @@
             id itemType = [utTypeClass performSelector:typeWithIdSel withObject:@"public.item"];
 #pragma clang diagnostic pop
             if (itemType) {
-                picker = [(id<MiLockModernDocPicker>)[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[itemType] asCopy:YES];
+               picker = (UIDocumentPickerViewController *)[(id<MiLockModernDocPicker>)[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[itemType] asCopy:YES];
             }
         }
     }
@@ -226,7 +226,7 @@
 - (void)handlePickedMTZURL:(NSURL *)pickedURL {
     if (!pickedURL) return;
 
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_USER_INITIATED, 0), ^{
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
         BOOL accessing = [pickedURL startAccessingSecurityScopedResource];
 
         NSFileManager *fm = [NSFileManager defaultManager];
