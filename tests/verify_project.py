@@ -86,6 +86,11 @@ def test_logos_hooks():
           "Hooks both legacy (iOS 10-15) and modern (iOS 16-18+) stock clocks")
     check("NSUserDefaults" not in tweak, "Tweak.x uses CFPreferences sync instead of stale NSUserDefaults")
 
+    # Kiểm tra không dùng @available(...) để tránh lỗi thiếu ___isOSVersionAtLeast trên Linux clang-11
+    for rel in ["Tweak.x", "Compat/roothide_compat.h", "Source/MTZExtractor.m", "Source/MAMLLockscreenView.m", "Prefs/MiLockRootListController.m"]:
+        code = read_text(rel)
+        check("@available(" not in code, f"No @available() in {rel} (Linux clang-11 linker safe)")
+
 
 def test_sample_mtz():
     mtz_path = os.path.join(ROOT, "examples/HyperOS_Minimal.mtz")

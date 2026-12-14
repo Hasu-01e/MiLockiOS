@@ -1,5 +1,6 @@
 #import "MAMLLockscreenView.h"
 #import "MAMLExprEval.h"
+#import "roothide_compat.h"
 #include <math.h>
 #include <ctype.h>
 
@@ -460,7 +461,8 @@
     self.strVars[@"battery_level"] = [NSString stringWithFormat:@"%d%%", battPct];
 
     BOOL isDark = NO;
-    if (@available(iOS 13.0, *)) {
+    if (MiLockSystemVersionAtLeast(13, 0) &&
+        [self.traitCollection respondsToSelector:@selector(userInterfaceStyle)]) {
         isDark = (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
     }
     self.numVars[@"darkmode"] = @(isDark ? 1 : 0);
@@ -764,7 +766,7 @@
             UILabel *lbl = (UILabel *)v;
             CGFloat fontSize = (CGFloat)[self evalNumber:node.attrs[@"size"] defaultValue:36.0] * scale;
             BOOL isBold = [node.attrs[@"bold"] isEqualToString:@"true"];
-            if (@available(iOS 8.2, *)) {
+            if ([UIFont respondsToSelector:@selector(systemFontOfSize:weight:)]) {
                 lbl.font = isBold ? [UIFont systemFontOfSize:MAX(fontSize, 8.0) weight:UIFontWeightBold]
                                   : [UIFont systemFontOfSize:MAX(fontSize, 8.0) weight:UIFontWeightLight];
             } else {

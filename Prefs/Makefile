@@ -15,7 +15,7 @@ BUNDLE_NAME = MiLockPrefs
 
 MiLockPrefs_FILES = MiLockRootListController.m ../Source/MTZExtractor.m
 MiLockPrefs_INSTALL_PATH = /Library/PreferenceBundles
-MiLockPrefs_CFLAGS = -fobjc-arc -I../Source -I../Compat -Wno-deprecated-declarations
+MiLockPrefs_CFLAGS = -fobjc-arc -I../Source -I../Compat -Wno-deprecated-declarations -Wno-unguarded-availability-new
 MiLockPrefs_FRAMEWORKS = UIKit Foundation CoreGraphics
 MiLockPrefs_PRIVATE_FRAMEWORKS = Preferences
 MiLockPrefs_LIBRARIES = z

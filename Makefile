@@ -17,7 +17,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = MiLockiOS
 
 MiLockiOS_FILES = Tweak.x Source/MTZExtractor.m Source/MAMLExprEval.c Source/MAMLLockscreenView.m
-MiLockiOS_CFLAGS = -fobjc-arc -ISource -ICompat -Wno-deprecated-declarations
+MiLockiOS_CFLAGS = -fobjc-arc -ISource -ICompat -Wno-deprecated-declarations -Wno-unguarded-availability-new
 MiLockiOS_FRAMEWORKS = UIKit Foundation CoreGraphics QuartzCore
 MiLockiOS_LIBRARIES = z
 

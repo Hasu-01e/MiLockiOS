@@ -184,7 +184,7 @@
     UIDocumentPickerViewController *picker = nil;
 
     // Trên iOS 14–18+: dùng API hiện đại với UTTypeItem (an toàn ARC 100%, không cần link cứng UniformTypeIdentifiers)
-    if (@available(iOS 14.0, *)) {
+    if (MiLockSystemVersionAtLeast(14, 0)) {
         Class utTypeClass = NSClassFromString(@"UTType");
         SEL typeWithIdSel = NSSelectorFromString(@"typeWithIdentifier:");
         if (utTypeClass && [utTypeClass respondsToSelector:typeWithIdSel] &&
@@ -207,7 +207,7 @@
     }
 
     picker.delegate = self;
-    if (@available(iOS 11.0, *)) {
+    if ([picker respondsToSelector:@selector(setAllowsMultipleSelection:)]) {
         picker.allowsMultipleSelection = NO;
     }
     [self presentViewController:picker animated:YES completion:nil];

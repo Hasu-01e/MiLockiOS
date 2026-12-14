@@ -39,6 +39,12 @@ static inline NSString *MiLockExtractedThemesDir(void) {
 #define MILOCK_PREFS_SUITE @"com.antigravity.milockios"
 #define MILOCK_RELOAD_NOTIFICATION "com.antigravity.milockios/ReloadPrefs"
 
+/// Kiểm tra phiên bản iOS ở runtime bằng Foundation (tránh dùng `@available` vì Linux clang-11 thiếu `___isOSVersionAtLeast`)
+static inline BOOL MiLockSystemVersionAtLeast(NSInteger major, NSInteger minor) {
+    NSOperatingSystemVersion v = { major, minor, 0 };
+    return [[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:v];
+}
+
 #pragma mark - Đọc/Ghi Cài Đặt Đồng Bộ Tức Thì Qua CFPreferences (Không Bị Cache Cũ Giữa Settings & SpringBoard)
 
 static inline void MiLockPrefsSync(void) {
