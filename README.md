@@ -1,5 +1,7 @@
 # MiLockiOS (v1.1.0) — Chạy Theme Màn Hình Khóa Xiaomi (`.mtz` / MAML) trên mọi iOS
 
+**Ngôn ngữ / Language / 语言:** **🇻🇳 Tiếng Việt** | [🇺🇸 English](README_EN.md) | [🇨🇳 简体中文](README_ZH.md)
+
 **MiLockiOS** là tweak Jailbreak cho phép bạn tải bất kỳ file theme màn hình khóa Xiaomi (`.mtz`) nào về iPhone, nạp trực tiếp trong **Cài đặt (Settings)** và hiển thị ngay trên màn hình khóa iOS **mà không cần Respring**.
 
 ---
